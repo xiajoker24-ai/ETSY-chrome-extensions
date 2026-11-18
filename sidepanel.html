@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etsy 评论采集</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow">ETSY COLLECTOR</span>
+      <h1>评论与商品采集</h1>
+      <p>使用当前 Chrome 中可见的店铺与商品页面。</p>
+    </header>
+
+    <section class="card">
+      <label for="shopUrl">店铺主页链接</label>
+      <input id="shopUrl" type="url" placeholder="https://www.etsy.com/shop/ShopName" autocomplete="off">
+      <div class="dates">
+        <div><label for="startDate">起始日期</label><input id="startDate" type="date"></div>
+        <div><label for="endDate">结束日期</label><input id="endDate" type="date"></div>
+      </div>
+      <button id="startButton" class="primary">开始新任务</button>
+      <p class="hint">日期包含起止两天。采集时请保持侧边栏打开；关闭后可继续。</p>
+    </section>
+
+    <section class="card" id="taskSection">
+      <div class="section-title"><h2>任务进度</h2><span id="statusBadge" class="badge">暂无任务</span></div>
+      <label for="taskSelect">历史任务</label>
+      <select id="taskSelect"><option value="">暂无任务</option></select>
+      <div class="stats">
+        <div><strong id="pagesCount">0</strong><span>评论页</span></div>
+        <div><strong id="reviewsCount">0</strong><span>评论</span></div>
+        <div><strong id="productsCount">0</strong><span>商品</span></div>
+      </div>
+      <p id="phaseText" class="phase">先从店铺主页开始。</p>
+      <div class="actions">
+        <button id="pauseButton" disabled>暂停</button>
+        <button id="resumeButton" disabled>继续 / 重试</button>
+        <button id="exportButton" disabled>导出 CSV 与图片包</button>
+      </div>
+      <details><summary>失败项与记录（<span id="errorsCount">0</span>）</summary><ul id="errorList"></ul></details>
+      <button id="deleteButton" class="danger" disabled>删除所选任务</button>
+    </section>
+    <p id="notice" role="status"></p>
+  </main>
+  <script src="extractors.js"></script>
+  <script src="storage.js"></script>
+  <script src="zip.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

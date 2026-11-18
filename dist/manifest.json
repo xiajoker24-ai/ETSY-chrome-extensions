@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Etsy 评论与商品采集",
+  "version": "0.1.1",
+  "description": "从当前 Chrome 可见的 Etsy 店铺页面整理评论、关联商品和静态图片。",
+  "action": { "default_title": "打开采集侧边栏" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "permissions": ["sidePanel", "tabs", "downloads"],
+  "host_permissions": [
+    "https://www.etsy.com/*",
+    "https://etsy.com/*",
+    "https://*.etsystatic.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.etsy.com/*", "https://etsy.com/*"],
+      "js": ["extractors.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

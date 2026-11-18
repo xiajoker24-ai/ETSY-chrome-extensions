@@ -1,0 +1,12 @@
+{
+  "name": "etsy-review-chrome-extension",
+  "version": "0.1.1",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  }
+}
