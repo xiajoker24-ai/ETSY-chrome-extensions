@@ -196,7 +196,6 @@
     if (!items.length) items = [...gallery.querySelectorAll('[data-carousel-pagination-item], img')];
     items.sort((a, b) => Number(a.getAttribute('data-index') || 0) - Number(b.getAttribute('data-index') || 0));
     const images = [];
-    const seen = new Set();
     for (const item of items) {
       if (item.matches('[data-carousel-thumbnail-video], video') || item.querySelector('video, [data-carousel-thumbnail-video]')) continue;
       const image = item.matches('img') ? item : item.querySelector('img');
@@ -204,11 +203,10 @@
       const url = safeImageUrl(bestImageUrl(image), pageUrl);
       if (!url) continue;
       const imageId = item.getAttribute('data-image-id') || image.getAttribute('data-image-id') || url;
-      if (seen.has(imageId)) continue;
-      seen.add(imageId);
-      images.push({ rank: images.length + 1, imageId, url, error: null, path: null });
+      images.push({ rank: 1, imageId, url, error: null, path: null });
+      break;
     }
-    return { id: listing.id, url: listing.url, title, images, status: images.length ? 'ok' : 'no_images', error: images.length ? null : '商品图廊没有可用的静态图片' };
+    return { id: listing.id, url: listing.url, title, images, status: images.length ? 'ok' : 'no_images', error: images.length ? null : '商品图廊没有可用的静态主图' };
   }
 
   const api = { dateFromText, validDate, shopFromUrl, listingFromUrl, extractReviews, extractProduct, reviewCards };

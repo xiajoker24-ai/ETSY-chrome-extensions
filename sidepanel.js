@@ -59,7 +59,7 @@
     $('productsCount').textContent = task ? Object.keys(task.products).length : 0;
     $('errorsCount').textContent = task?.errors.length || 0;
     const phase = task?.stage === 'reviews' ? `评论采集 · 第 ${task.pagesSeen + 1} 页`
-      : task?.stage === 'products' ? '商品标题与图片列表采集'
+      : task?.stage === 'products' ? '商品标题与主图采集'
       : task?.stage === 'done' ? '采集结束，可以导出结果' : '先从店铺主页开始。';
     $('phaseText').textContent = task ? `${task.shopName} · ${phase}` : phase;
     $('pauseButton').disabled = !running || task?.status === 'exporting';
@@ -296,7 +296,7 @@
     const prior = task.status;
     task.status = 'exporting';
     await save();
-    notice('正在获取静态图片并制作 ZIP。请保持侧边栏打开。');
+    notice('正在获取商品主图并制作 ZIP。请保持侧边栏打开。');
     const prefix = `${task.shopName}-${task.startDate}-${task.endDate}`;
     const manifest = [];
     let partEntries = [];
@@ -317,7 +317,7 @@
     };
     try {
       for (const product of Object.values(task.products)) {
-        for (const image of product.images || []) {
+        for (const image of (product.images || []).slice(0, 1)) {
           const row = { listingId: product.id, rank: image.rank, sourceUrl: image.url, archive: '', path: '', error: '' };
           manifest.push(row);
           try {
@@ -345,7 +345,7 @@
         ) },
         { name: 'products.csv', data: zip.csv(
           ['listing_id', 'listing_url', 'title', 'status', 'image_count', 'error'],
-          products.map(p => [p.id, p.url, p.title, p.status, p.images.length, p.error])
+          products.map(p => [p.id, p.url, p.title, p.status, Math.min(p.images.length, 1), p.error])
         ) },
         { name: 'product_images.csv', data: zip.csv(
           ['listing_id', 'rank', 'source_url', 'archive', 'path', 'error'],
@@ -354,7 +354,7 @@
         { name: 'errors.csv', data: zip.csv(
           ['scope', 'id', 'message', 'at'], task.errors.map(e => [e.scope, e.id, e.message, e.at])
         ) },
-        { name: 'README.txt', data: `店铺：${task.shopName}\n日期范围：${task.startDate} 至 ${task.endDate}（含两端）\n评论：${task.reviews.length}\n商品：${products.length}\n图片压缩包：${archives.join(', ') || '无'}\n图片清单中的 archive + path 对应实际图片。\n` },
+        { name: 'README.txt', data: `店铺：${task.shopName}\n日期范围：${task.startDate} 至 ${task.endDate}（含两端）\n评论：${task.reviews.length}\n商品：${products.length}\n每件商品最多下载一张静态主图。\n图片压缩包：${archives.join(', ') || '无'}\n图片清单中的 archive + path 对应实际图片。\n` },
       ];
       await downloadBlob(zip.create(files), `${prefix}-data.zip`);
       notice(`导出完成：数据 ZIP 和 ${archives.length} 个图片 ZIP。`);

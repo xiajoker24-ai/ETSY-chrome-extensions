@@ -64,7 +64,7 @@ test('评论提取保留评论、日期、评分、商品链接并排除卖家�
   ]);
 });
 
-test('商品图廊按顺序获取大图并跳过视频与评论照片', () => {
+test('商品图廊只获取第一张静态主图并跳过视频与评论照片', () => {
   const html = `
     <h1 data-buy-box-listing-title="true">Martini Cowgirl</h1>
     <div id="photos">
@@ -79,7 +79,19 @@ test('商品图廊按顺序获取大图并跳过视频与评论照片', () => {
   assert.equal(result.status, 'ok');
   assert.deepEqual(result.images.map(i => [i.rank, i.imageId, i.url]), [
     [1, '111', 'https://i.etsystatic.com/il_fullxfull.111.jpg'],
-    [2, '222', 'https://i.etsystatic.com/il_1588xN.222.jpg'],
+  ]);
+});
+
+test('首个图廊项目是视频时取后面的第一张静态图', () => {
+  const html = `<h1>Painting</h1><div id="photos">
+    <li data-carousel-pane data-index="0"><video src="https://v.etsystatic.com/video.mp4"></video></li>
+    <li data-carousel-pane data-index="1" data-image-id="222"><img src="https://i.etsystatic.com/il_794xN.222.jpg" data-src-zoom-image="https://i.etsystatic.com/il_fullxfull.222.jpg"></li>
+    <li data-carousel-pane data-index="2" data-image-id="333"><img src="https://i.etsystatic.com/il_fullxfull.333.jpg"></li>
+  </div>`;
+  const doc = new JSDOM(html, { url: 'https://www.etsy.com/listing/12345' }).window.document;
+  const product = parser.extractProduct(doc, 'https://www.etsy.com/listing/12345');
+  assert.deepEqual(product.images.map(image => [image.rank, image.imageId, image.url]), [
+    [1, '222', 'https://i.etsystatic.com/il_fullxfull.222.jpg'],
   ]);
 });
 

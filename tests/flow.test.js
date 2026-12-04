@@ -118,3 +118,57 @@ test('旧任务缺少商品链接时，继续按钮会重读评论并采集商�
   assert.equal(saved.errors.length, 0);
   dom.window.close();
 });
+
+test('旧任务已保存多张图时导出仍只下载第一张主图', async () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'sidepanel.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'chrome-extension://test/sidepanel.html', runScripts: 'outside-only' });
+  const { window } = dom;
+  let saved = {
+    id: 'old-task', shopName: 'MeiShengArt', shopUrl: 'https://www.etsy.com/shop/MeiShengArt',
+    startDate: '2026-11-01', endDate: '2026-11-18', status: 'done', stage: 'done',
+    pagesSeen: 1, reviews: [{ key: 'id:1', date: '2026-11-12', rating: 5, text: 'Good', listingId: '123', listingUrl: 'https://www.etsy.com/listing/123' }],
+    products: { 123: { id: '123', url: 'https://www.etsy.com/listing/123', title: 'Painting', status: 'ok', error: null,
+      images: [1, 2, 3].map(rank => ({ rank, url: `https://i.etsystatic.com/${rank}.jpg` })) } },
+    errors: [], createdAt: '2026-11-18T00:00:00Z', updatedAt: '2026-11-18T00:00:00Z',
+  };
+  const fetched = [];
+  const archives = [];
+  const csvs = [];
+  window.EtsyExtractor = { shopFromUrl: parser.shopFromUrl, validDate: parser.validDate };
+  window.EtsyStorage = {
+    save: async task => { saved = structuredClone(task); },
+    get: async () => saved,
+    list: async () => [saved],
+  };
+  window.EtsyZip = {
+    create: entries => { archives.push(entries); return new window.Blob(['zip']); },
+    csv: (headers, rows) => { csvs.push({ headers, rows }); return ''; },
+  };
+  window.fetch = async url => {
+    fetched.push(url);
+    return { ok: true, headers: { get: name => name === 'content-type' ? 'image/jpeg' : null }, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+  };
+  window.URL.createObjectURL = () => 'blob:test';
+  window.URL.revokeObjectURL = () => {};
+  let downloadId = 0;
+  window.chrome = {
+    tabs: { query: async () => [{ url: 'https://www.etsy.com/shop/MeiShengArt' }] },
+    downloads: {
+      download: async () => ++downloadId,
+      search: async () => [{ state: 'complete' }],
+      onChanged: { addListener: () => {}, removeListener: () => {} },
+    },
+  };
+  window.eval(fs.readFileSync(path.join(__dirname, '..', 'sidepanel.js'), 'utf8'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  window.document.getElementById('exportButton').click();
+  for (let index = 0; index < 100 && !window.document.getElementById('notice').textContent.includes('导出完成'); index++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.equal(window.document.getElementById('notice').textContent.includes('导出完成'), true);
+  assert.deepEqual(fetched, ['https://i.etsystatic.com/1.jpg']);
+  assert.deepEqual(Array.from(archives[0], entry => entry.name), ['images/123/01.jpg']);
+  assert.equal(csvs.find(csv => csv.headers[0] === 'listing_id' && csv.headers.includes('image_count')).rows[0][4], 1);
+  assert.equal(csvs.find(csv => csv.headers.includes('source_url')).rows.length, 1);
+  dom.window.close();
+});
